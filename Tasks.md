@@ -17,6 +17,9 @@ When done, it checks it off with today's date automatically — don't edit that 
       first), print accuracy on the held-out test set, and save the trained model to
       /backend/model.pkl using joblib
       [2024-05-17]
+- [x] Update the /predict endpoint to return: obesity level, diet recommendation, and the
+      matched exercise list with YouTube links
+      [2024-05-24]
 
 ## Backlog (move up to "Today" when ready)
 - [ ] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
@@ -26,10 +29,6 @@ When done, it checks it off with today's date automatically — don't edit that 
 - [ ] Curate an exercise library: 5-10 exercises per obesity level/goal, each with a real,
       working YouTube link from a reputable fitness channel. Store as a static JSON/dict —
       no need for the YouTube API for v1.
-- [ ] Update the /predict endpoint to return: obesity level, diet recommendation, and the
-      matched exercise list with YouTube links
-- [ ] Update frontend to display the full result nicely: risk level, diet plan, and clickable
-      exercise video links
 - [ ] Verify NO user input is written to any database, file, or log anywhere in the backend —
       predictions must run in-memory per request only. Add a code comment confirming this
       where the endpoint is defined.
