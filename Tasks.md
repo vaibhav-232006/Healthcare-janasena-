@@ -8,9 +8,10 @@ When done, it checks it off with today's date automatically — don't edit that 
       and a grouped "Habits" section with structured fields matching the dataset (see Notes below) —
       not a single free-text box, since the model needs structured values
       [2024-05-15]
-- [ ] Build the FastAPI backend skeleton in /backend with a placeholder POST /predict endpoint
+- [x] Build the FastAPI backend skeleton in /backend with a placeholder POST /predict endpoint
       that accepts the form fields as JSON and returns dummy data for now. Wire the frontend
       form submit to call this endpoint and display the raw response.
+      [2024-05-16]
 - [ ] Write /backend/train_model.py: fetch the UCI Obesity dataset via ucimlrepo (id=544),
       do a proper train/test split, train a baseline classifier (try RandomForestClassifier
       first), print accuracy on the held-out test set, and save the trained model to

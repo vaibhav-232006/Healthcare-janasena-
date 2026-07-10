@@ -1,6 +1,6 @@
-"use client";
+'use client'
 
-import { useState } from "react";
+import { useState } from 'react';
 
 export default function Home() {
   // Personal Info states
@@ -12,7 +12,7 @@ export default function Home() {
 
   // Habits states
   const [favc, setFavc] = useState(""); // Frequent high-calorie food
-  const [fcvc, setFcvc] = useState(""); // Vegetable consumption frequency
+  const [fcvc, setFcvc] = useState(""); // Frequency of vegetable consumption
   const [ncp, setNcp] = useState(""); // Number of main meals
   const [caec, setCaec] = useState(""); // Snacking between meals
   const [ch2o, setCh2o] = useState(""); // Daily water intake
@@ -22,134 +22,120 @@ export default function Home() {
   const [tue, setTue] = useState(""); // Screen/tech time
   const [mtrans, setMtrans] = useState(""); // Main transport method
 
-  // Eating timings
-  const [breakfastTime, setBreakfastTime] = useState("");
-  const [lunchTime, setLunchTime] = useState("");
-  const [dinnerTime, setDinnerTime] = useState("");
+  // Response state
+  const [response, setResponse] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    setLoading(true);
+
+    // Prepare the data object to match the backend model
     const formData = {
       gender,
-      age: parseFloat(age),
+      age: parseInt(age),
       weight: parseFloat(weight),
       height: parseFloat(height),
-      familyHistory,
+      family_history: familyHistory,
       favc,
-      fcvc: parseFloat(fcvc),
-      ncp: parseFloat(ncp),
+      fcvc: parseInt(fcvc),
+      ncp: parseInt(ncp),
       caec,
       ch2o: parseFloat(ch2o),
       calc,
       scc,
-      faf: parseFloat(faf),
-      tue: parseFloat(tue),
-      mtrans,
-      breakfastTime,
-      lunchTime,
-      dinnerTime
+      faf: parseInt(faf),
+      tue: parseInt(tue),
+      mtrans
     };
 
     try {
-      const response = await fetch("http://localhost:8000/predict", {
-        method: "POST",
+      const res = await fetch('http://localhost:8000/predict', {
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify(formData),
       });
 
-      const result = await response.json();
-      console.log("Prediction result:", result);
-      // In a real app, you would display the result to the user
+      const data = await res.json();
+      setResponse(data);
     } catch (error) {
-      console.error("Error submitting form:", error);
+      console.error('Error:', error);
+      setResponse({ error: 'Failed to get prediction' });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <main className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6 text-center">Obesity Risk Assessment</h1>
-      
-      <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-6">
+    <div className="min-h-screen bg-gray-100 p-8">
+      <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-md">
+        <h1 className="text-3xl font-bold text-center mb-8">Obesity Prediction Questionnaire</h1>
+        
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Personal Information Section */}
-          <div className="border-b border-gray-200 pb-4">
+          <div className="border-b pb-6">
             <h2 className="text-xl font-semibold mb-4">Personal Information</h2>
-            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Gender
-                </label>
-                <select
-                  value={gender}
+                <label className="block text-sm font-medium text-gray-700">Gender</label>
+                <select 
+                  value={gender} 
                   onChange={(e) => setGender(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Gender</option>
+                  <option value="">Select</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                 </select>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Age
-                </label>
-                <input
-                  type="number"
-                  value={age}
+                <label className="block text-sm font-medium text-gray-700">Age</label>
+                <input 
+                  type="number" 
+                  value={age} 
                   onChange={(e) => setAge(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  placeholder="Enter your age"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Weight (kg)
-                </label>
-                <input
-                  type="number"
+                <label className="block text-sm font-medium text-gray-700">Weight (kg)</label>
+                <input 
+                  type="number" 
                   step="0.1"
-                  value={weight}
+                  value={weight} 
                   onChange={(e) => setWeight(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  placeholder="Enter weight"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Height (cm)
-                </label>
-                <input
-                  type="number"
+                <label className="block text-sm font-medium text-gray-700">Height (cm)</label>
+                <input 
+                  type="number" 
                   step="0.1"
-                  value={height}
+                  value={height} 
                   onChange={(e) => setHeight(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  placeholder="Enter height in cm"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Family History of Overweight
-                </label>
-                <select
-                  value={familyHistory}
+                <label className="block text-sm font-medium text-gray-700">Family History of Overweight</label>
+                <select 
+                  value={familyHistory} 
                   onChange={(e) => setFamilyHistory(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Option</option>
+                  <option value="">Select</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
@@ -158,37 +144,32 @@ export default function Home() {
           </div>
           
           {/* Habits Section */}
-          <div className="border-b border-gray-200 pb-4">
-            <h2 className="text-xl font-semibold mb-4">Habits & Lifestyle</h2>
-            
+          <div className="border-b pb-6">
+            <h2 className="text-xl font-semibold mb-4">Habits</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Frequent Consumption of High Caloric Food (FAVC)
-                </label>
-                <select
-                  value={favc}
+                <label className="block text-sm font-medium text-gray-700">Frequent High-Calorie Food Consumption</label>
+                <select 
+                  value={favc} 
                   onChange={(e) => setFavc(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Option</option>
+                  <option value="">Select</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Frequency of Vegetable Consumption (FCVC)
-                </label>
-                <select
-                  value={fcvc}
+                <label className="block text-sm font-medium text-gray-700">Frequency of Vegetable Consumption</label>
+                <select 
+                  value={fcvc} 
                   onChange={(e) => setFcvc(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Frequency</option>
+                  <option value="">Select</option>
                   <option value="1">Never</option>
                   <option value="2">Sometimes</option>
                   <option value="3">Always</option>
@@ -196,197 +177,150 @@ export default function Home() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Number of Main Meals (NCP)
-                </label>
-                <input
-                  type="number"
-                  value={ncp}
+                <label className="block text-sm font-medium text-gray-700">Number of Main Meals</label>
+                <select 
+                  value={ncp} 
                   onChange={(e) => setNcp(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  placeholder="Number of meals per day"
-                  min="1"
-                  max="10"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
-                />
+                >
+                  <option value="">Select</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">More than 3</option>
+                </select>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Snacking Between Meals (CAEC)
-                </label>
-                <select
-                  value={caec}
+                <label className="block text-sm font-medium text-gray-700">Snacking Between Meals</label>
+                <select 
+                  value={caec} 
                   onChange={(e) => setCaec(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Frequency</option>
+                  <option value="">Select</option>
                   <option value="no">No</option>
-                  <option value="sometimes">Sometimes</option>
-                  <option value="frequently">Frequently</option>
-                  <option value="always">Always</option>
+                  <option value="Sometimes">Sometimes</option>
+                  <option value="Frequently">Frequently</option>
+                  <option value="Always">Always</option>
                 </select>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Daily Water Intake (CH2O) (liters)
-                </label>
-                <input
-                  type="number"
+                <label className="block text-sm font-medium text-gray-700">Daily Water Intake (liters)</label>
+                <input 
+                  type="number" 
                   step="0.1"
-                  value={ch2o}
-                  onChange={(e) => setCh2o(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  placeholder="Liters per day"
                   min="0"
-                  max="5"
+                  value={ch2o} 
+                  onChange={(e) => setCh2o(e.target.value)}
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Alcohol Consumption (CALC)
-                </label>
-                <select
-                  value={calc}
+                <label className="block text-sm font-medium text-gray-700">Alcohol Consumption</label>
+                <select 
+                  value={calc} 
                   onChange={(e) => setCalc(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Frequency</option>
+                  <option value="">Select</option>
                   <option value="no">No</option>
-                  <option value="sometimes">Sometimes</option>
-                  <option value="frequently">Frequently</option>
-                  <option value="always">Always</option>
+                  <option value="Sometimes">Sometimes</option>
+                  <option value="Frequently">Frequently</option>
+                  <option value="Always">Always</option>
                 </select>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Calorie Monitoring (SCC)
-                </label>
-                <select
-                  value={scc}
+                <label className="block text-sm font-medium text-gray-700">Calorie Monitoring</label>
+                <select 
+                  value={scc} 
                   onChange={(e) => setScc(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Option</option>
+                  <option value="">Select</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Physical Activity Frequency (FAF) (days/week)
-                </label>
-                <input
-                  type="number"
-                  value={faf}
+                <label className="block text-sm font-medium text-gray-700">Physical Activity Frequency (days per week)</label>
+                <select 
+                  value={faf} 
                   onChange={(e) => setFaf(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  placeholder="Days per week"
-                  min="0"
-                  max="7"
-                  required
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Screen/Technology Time (TUE) (hours/day)
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  value={tue}
-                  onChange={(e) => setTue(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                  placeholder="Hours per day"
-                  min="0"
-                  max="24"
-                  required
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Main Transport Method (MTRANS)
-                </label>
-                <select
-                  value={mtrans}
-                  onChange={(e) => setMtrans(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Select Method</option>
-                  <option value="automobile">Automobile</option>
-                  <option value="motorbike">Motorbike</option>
-                  <option value="bike">Bike</option>
-                  <option value="public_transportation">Public Transportation</option>
-                  <option value="walking">Walking</option>
+                  <option value="">Select</option>
+                  <option value="0">0 days</option>
+                  <option value="1">1-2 days</option>
+                  <option value="2">2-4 days</option>
+                  <option value="3">More than 4 days</option>
+                </select>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Screen/Technology Time (hours per day)</label>
+                <select 
+                  value={tue} 
+                  onChange={(e) => setTue(e.target.value)}
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
+                  required
+                >
+                  <option value="">Select</option>
+                  <option value="0">0-2 hours</option>
+                  <option value="1">3-5 hours</option>
+                  <option value="2">More than 5 hours</option>
+                </select>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Main Transportation Method</label>
+                <select 
+                  value={mtrans} 
+                  onChange={(e) => setMtrans(e.target.value)}
+                  className="mt-1 block w-full p-2 border border-gray-300 rounded-md"
+                  required
+                >
+                  <option value="">Select</option>
+                  <option value="Automobile">Automobile</option>
+                  <option value="Motorbike">Motorbike</option>
+                  <option value="Bike">Bike</option>
+                  <option value="Public_Transportation">Public Transportation</option>
+                  <option value="Walking">Walking</option>
                 </select>
               </div>
             </div>
           </div>
           
-          {/* Eating Timings Section */}
-          <div className="border-b border-gray-200 pb-4">
-            <h2 className="text-xl font-semibold mb-4">Eating Timings (Optional)</h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Usual Breakfast Time
-                </label>
-                <input
-                  type="time"
-                  value={breakfastTime}
-                  onChange={(e) => setBreakfastTime(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Usual Lunch Time
-                </label>
-                <input
-                  type="time"
-                  value={lunchTime}
-                  onChange={(e) => setLunchTime(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Usual Dinner Time
-                </label>
-                <input
-                  type="time"
-                  value={dinnerTime}
-                  onChange={(e) => setDinnerTime(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-md"
-                />
-              </div>
-            </div>
-          </div>
-          
-          <div className="pt-4">
-            <button
-              type="submit"
-              className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 transition duration-300"
+          <div className="flex justify-center">
+            <button 
+              type="submit" 
+              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+              disabled={loading}
             >
-              Get Obesity Risk Assessment
+              {loading ? 'Processing...' : 'Predict Obesity Level'}
             </button>
           </div>
         </form>
+        
+        {response && (
+          <div className="mt-8 p-4 bg-gray-50 rounded-md">
+            <h3 className="text-lg font-semibold mb-2">Prediction Result:</h3>
+            <pre className="whitespace-pre-wrap bg-white p-4 rounded border">
+              {JSON.stringify(response, null, 2)}
+            </pre>
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   );
 }
