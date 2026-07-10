@@ -12,10 +12,11 @@ When done, it checks it off with today's date automatically — don't edit that 
       that accepts the form fields as JSON and returns dummy data for now. Wire the frontend
       form submit to call this endpoint and display the raw response.
       [2024-05-16]
-- [ ] Write /backend/train_model.py: fetch the UCI Obesity dataset via ucimlrepo (id=544),
+- [x] Write /backend/train_model.py: fetch the UCI Obesity dataset via ucimlrepo (id=544),
       do a proper train/test split, train a baseline classifier (try RandomForestClassifier
       first), print accuracy on the held-out test set, and save the trained model to
       /backend/model.pkl using joblib
+      [2024-05-17]
 
 ## Backlog (move up to "Today" when ready)
 - [ ] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
