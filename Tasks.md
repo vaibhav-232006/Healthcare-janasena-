@@ -4,9 +4,10 @@ Add tasks below each day. The agent picks the FIRST unchecked task under "Today"
 When done, it checks it off with today's date automatically — don't edit that part yourself.
 
 ## Today
-- [ ] Build the input form in the Next.js frontend: Weight (number), Height (number, specify cm),
+- [x] Build the input form in the Next.js frontend: Weight (number), Height (number, specify cm),
       and a grouped "Habits" section with structured fields matching the dataset (see Notes below) —
       not a single free-text box, since the model needs structured values
+      [2024-05-15]
 - [ ] Build the FastAPI backend skeleton in /backend with a placeholder POST /predict endpoint
       that accepts the form fields as JSON and returns dummy data for now. Wire the frontend
       form submit to call this endpoint and display the raw response.
