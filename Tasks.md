@@ -7,14 +7,11 @@ When done, it checks it off with today's date automatically — don't edit that 
 - [x] Verify NO user input is written to any database, file, or log anywhere in the backend —
       predictions must run in-memory per request only. Add a code comment confirming this
       where the endpoint is defined. (2024-05-15)
-- [ ] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
+- [x] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
       feature engineering. Log accuracy after each attempt in MODEL_LOG.md so progress is
-      trackable across days.
+      trackable across days. (2024-05-21)
 
 ## Backlog (move up to "Today" when ready)
-- [ ] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
-      feature engineering. Log accuracy after each attempt in MODEL_LOG.md so progress is
-      trackable across days.
 - [ ] Build a rule-based mapping from predicted obesity level -> diet recommendation text
 - [ ] Curate an exercise library: 5-10 exercises per obesity level/goal, each with a real,
       working YouTube link from a reputable fitness channel. Store as a static JSON/dict —
