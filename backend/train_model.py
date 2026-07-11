@@ -7,6 +7,7 @@ import xgboost as xgb
 import numpy as np
 from datetime import datetime
 import joblib
+from sklearn.model_selection import GridSearchCV
 
 def train_model():
     # Fetch data
@@ -38,35 +39,49 @@ def train_model():
     X_test_scaled = scaler.transform(X_test)
     
     # Try XGBoost with hyperparameter tuning
-    xgb_model = xgb.XGBClassifier(
-        n_estimators=200,
-        max_depth=6,
-        learning_rate=0.1,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        random_state=42
+    xgb_model = xgb.XGBClassifier(random_state=42)
+    
+    # Define parameter grid for tuning
+    param_grid = {
+        'n_estimators': [100, 200],
+        'max_depth': [6, 9],
+        'learning_rate': [0.1, 0.2],
+        'subsample': [0.8, 1.0]
+    }
+    
+    # Perform grid search with cross-validation
+    grid_search = GridSearchCV(
+        estimator=xgb_model,
+        param_grid=param_grid,
+        cv=3,
+        scoring='accuracy',
+        n_jobs=-1,
+        verbose=0
     )
     
-    # Train model
-    xgb_model.fit(X_train_scaled, y_train)
+    grid_search.fit(X_train_scaled, y_train)
+    
+    # Get best model
+    best_model = grid_search.best_estimator_
     
     # Predict and calculate accuracy
-    y_pred = xgb_model.predict(X_test_scaled)
+    y_pred = best_model.predict(X_test_scaled)
     accuracy = accuracy_score(y_test, y_pred)
     
     print(f"Model accuracy on test set: {accuracy:.4f}")
+    print(f"Best parameters: {grid_search.best_params_}")
     
     # Log accuracy
-    log_accuracy(accuracy, "XGBoost with hyperparameter tuning")
+    log_accuracy(accuracy, f"XGBoost with hyperparameter tuning. Best params: {grid_search.best_params_}")
     
     # Save the trained model
-    joblib.dump(xgb_model, 'backend/model.pkl')
+    joblib.dump(best_model, 'backend/model.pkl')
     joblib.dump(scaler, 'backend/scaler.pkl')
     joblib.dump(le_dict, 'backend/le_dict.pkl')
     joblib.dump(y_le, 'backend/y_le.pkl')
     print("Model and preprocessing objects saved to backend/")
     
-    return xgb_model, scaler, le_dict, y_le
+    return best_model, scaler, le_dict, y_le
 
 def log_accuracy(accuracy, method_description):
     """Log model accuracy to MODEL_LOG.md"""
