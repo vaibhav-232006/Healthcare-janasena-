@@ -4,14 +4,12 @@ Add tasks below each day. The agent picks the FIRST unchecked task under "Today"
 When done, it checks it off with today's date automatically — don't edit that part yourself.
 
 ## Today
+- [x] Verify NO user input is written to any database, file, or log anywhere in the backend —
+      predictions must run in-memory per request only. Add a code comment confirming this
+      where the endpoint is defined. (2024-05-15)
 - [ ] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
       feature engineering. Log accuracy after each attempt in MODEL_LOG.md so progress is
       trackable across days.
-- [ ] Verify NO user input is written to any database, file, or log anywhere in the backend —
-      predictions must run in-memory per request only. Add a code comment confirming this
-      where the endpoint is defined.
-- [ ] Add input validation: reasonable height/weight ranges, required fields, friendly error
-      messages
 
 ## Backlog (move up to "Today" when ready)
 - [ ] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
@@ -21,9 +19,6 @@ When done, it checks it off with today's date automatically — don't edit that 
 - [ ] Curate an exercise library: 5-10 exercises per obesity level/goal, each with a real,
       working YouTube link from a reputable fitness channel. Store as a static JSON/dict —
       no need for the YouTube API for v1.
-- [ ] Verify NO user input is written to any database, file, or log anywhere in the backend —
-      predictions must run in-memory per request only. Add a code comment confirming this
-      where the endpoint is defined.
 - [ ] Add input validation: reasonable height/weight ranges, required fields, friendly error
       messages
 - [ ] Add a visible disclaimer in the UI that results are informational/educational, not a
