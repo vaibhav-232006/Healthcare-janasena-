@@ -10,9 +10,9 @@ When done, it checks it off with today's date automatically — don't edit that 
 - [x] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
       feature engineering. Log accuracy after each attempt in MODEL_LOG.md so progress is
       trackable across days. (2024-05-21)
+- [x] Build a rule-based mapping from predicted obesity level -> diet recommendation text (2024-05-22)
 
 ## Backlog (move up to "Today" when ready)
-- [ ] Build a rule-based mapping from predicted obesity level -> diet recommendation text
 - [ ] Curate an exercise library: 5-10 exercises per obesity level/goal, each with a real,
       working YouTube link from a reputable fitness channel. Store as a static JSON/dict —
       no need for the YouTube API for v1.
