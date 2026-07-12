@@ -4,25 +4,22 @@ Add tasks below each day. The agent picks the FIRST unchecked task under "Today"
 When done, it checks it off with today's date automatically — don't edit that part yourself.
 
 ## Today
-- [x] Verify NO user input is written to any database, file, or log anywhere in the backend —
-      predictions must run in-memory per request only. Add a code comment confirming this
-      where the endpoint is defined. (2024-05-15)
-- [x] Improve model accuracy toward the 96% target — try XGBoost, hyperparameter tuning,
-      feature engineering. Log accuracy after each attempt in MODEL_LOG.md so progress is
-      trackable across days. (2024-05-21)
-- [x] Build a rule-based mapping from predicted obesity level -> diet recommendation text (2024-05-22)
-
-## Backlog (move up to "Today" when ready)
-- [ ] Curate an exercise library: 5-10 exercises per obesity level/goal, each with a real,
-      working YouTube link from a reputable fitness channel. Store as a static JSON/dict —
-      no need for the YouTube API for v1.
+- [ ] Wire main.py's /predict endpoint to use the verified exercises in backend/exercises.py
+      (import EXERCISE_LIBRARY and look up by obesity_level) instead of generating YouTube
+      links itself — do NOT invent or guess any new links; only use what's already in
+      exercises.py.
 - [ ] Add input validation: reasonable height/weight ranges, required fields, friendly error
       messages
 - [ ] Add a visible disclaimer in the UI that results are informational/educational, not a
       medical diagnosis, and severe concerns should go to a healthcare professional
+
+
+
+## Backlog (move up to "Today" when ready)
 - [ ] (Later) Explore a lightweight incremental fine-tuning step that nudges the model using
       an in-memory batch of recent predictions, discarded after each retrain cycle — this is
       how we approximate "learns from experience" without persisting raw user data
+
 - [ ] Deployment planning: Vercel for frontend; backend needs a Python-friendly free host
       (e.g. Render/Railway) — note free tiers often sleep after inactivity, factor that in
 
