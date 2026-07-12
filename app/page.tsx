@@ -73,6 +73,15 @@ export default function Home() {
       <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-md">
         <h1 className="text-3xl font-bold text-center mb-8">Obesity Prediction Questionnaire</h1>
         
+        {/* Disclaimer at the top of the form */}
+        <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p className="text-sm text-yellow-700">
+            <strong>Disclaimer:</strong> This tool provides informational and educational purposes only. 
+            The results are not a medical diagnosis. For serious health concerns, please consult with a 
+            healthcare professional.
+          </p>
+        </div>
+        
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Personal Information Section */}
           <div className="border-b pb-6">

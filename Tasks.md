@@ -10,8 +10,8 @@ When done, it checks it off with today's date automatically — don't edit that 
       exercises.py. (2024-01-25)
 - [x] Add input validation: reasonable height/weight ranges, required fields, friendly error
       messages (2024-01-25)
-- [ ] Add a visible disclaimer in the UI that results are informational/educational, not a
-      medical diagnosis, and severe concerns should go to a healthcare professional
+- [x] Add a visible disclaimer in the UI that results are informational/educational, not a
+      medical diagnosis, and severe concerns should go to a healthcare professional (2024-01-25)
 
 
 
