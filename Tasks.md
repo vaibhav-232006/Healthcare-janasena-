@@ -4,12 +4,12 @@ Add tasks below each day. The agent picks the FIRST unchecked task under "Today"
 When done, it checks it off with today's date automatically — don't edit that part yourself.
 
 ## Today
-- [ ] Wire main.py's /predict endpoint to use the verified exercises in backend/exercises.py
+- [x] Wire main.py's /predict endpoint to use the verified exercises in backend/exercises.py
       (import EXERCISE_LIBRARY and look up by obesity_level) instead of generating YouTube
       links itself — do NOT invent or guess any new links; only use what's already in
-      exercises.py.
-- [ ] Add input validation: reasonable height/weight ranges, required fields, friendly error
-      messages
+      exercises.py. (2024-01-25)
+- [x] Add input validation: reasonable height/weight ranges, required fields, friendly error
+      messages (2024-01-25)
 - [ ] Add a visible disclaimer in the UI that results are informational/educational, not a
       medical diagnosis, and severe concerns should go to a healthcare professional
 
