@@ -171,7 +171,7 @@ export default function Home() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Height (cm)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Height (m) - e.g. 1.70</label>
                 <input 
                   type="number" 
                   step="0.1"
