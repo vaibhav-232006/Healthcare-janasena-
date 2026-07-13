@@ -7,9 +7,13 @@ export default function Home() {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const onSubmit = async (data) => {
     setLoading(true);
+    setError('');
+    setResult(null);
+    
     try {
       const response = await fetch('http://localhost:8000/predict', {
         method: 'POST',
@@ -19,161 +23,198 @@ export default function Home() {
         body: JSON.stringify(data),
       });
       
-      if (response.ok) {
-        const prediction = await response.json();
-        setResult(prediction);
-      } else {
-        console.error('Prediction failed');
+      if (!response.ok) {
+        throw new Error('Failed to get prediction');
       }
-    } catch (error) {
-      console.error('Error:', error);
+      
+      const prediction = await response.json();
+      setResult(prediction);
+    } catch (err) {
+      setError('Error getting prediction. Please try again.');
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  // Obesity level mapping for the spectrum bar
+  // Obesity levels in order for the spectrum bar
   const obesityLevels = [
-    'Insufficient_Weight',
-    'Normal_Weight',
-    'Overweight_Level_I',
-    'Overweight_Level_II',
-    'Obesity_Type_I',
-    'Obesity_Type_II',
-    'Obesity_Type_III'
+    { name: 'Insufficient Weight', color: '#6B9080' },
+    { name: 'Normal Weight', color: '#8FB9A8' },
+    { name: 'Overweight Level I', color: '#B4D2C5' },
+    { name: 'Overweight Level II', color: '#D9E6D3' },
+    { name: 'Obesity Type I', color: '#F2D4B6' },
+    { name: 'Obesity Type II', color: '#E8A33D' },
+    { name: 'Obesity Type III', color: '#F2785C' }
   ];
 
-  // Get position percentage for the marker
-  const getMarkerPosition = (level) => {
-    const index = obesityLevels.indexOf(level);
-    return index !== -1 ? (index / (obesityLevels.length - 1)) * 100 : 0;
+  // Find index of predicted level
+  const getLevelIndex = (level) => {
+    const levelMap = {
+      'Insufficient_Weight': 'Insufficient Weight',
+      'Normal_Weight': 'Normal Weight',
+      'Overweight_Level_I': 'Overweight Level I',
+      'Overweight_Level_II': 'Overweight Level II',
+      'Obesity_Type_I': 'Obesity Type I',
+      'Obesity_Type_II': 'Obesity Type II',
+      'Obesity_Type_III': 'Obesity Type III'
+    };
+    
+    const displayName = levelMap[level] || level;
+    return obesityLevels.findIndex(item => item.name === displayName);
   };
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
-      <h1 style={{ textAlign: 'center', color: 'var(--ink-teal)' }}>Obesity Prediction Tool</h1>
+    <div style={{ 
+      maxWidth: '800px', 
+      margin: '0 auto', 
+      padding: '20px',
+      backgroundColor: '#FAF6F0'
+    }}>
+      <h1 style={{ 
+        color: '#1C3B3A',
+        fontFamily: "'Bricolage Grotesque', sans-serif",
+        textAlign: 'center',
+        marginBottom: '30px'
+      }}>
+        Obesity Risk Assessment
+      </h1>
       
-      {!result ? (
-        <form onSubmit={handleSubmit(onSubmit)} style={{ 
-          backgroundColor: 'white', 
-          padding: '30px', 
-          borderRadius: '10px', 
-          boxShadow: '0 4px 6px rgba(0,0,0,0.1)' 
-        }}>
-          <h2 style={{ color: 'var(--ink-teal)' }}>Personal Information</h2>
-          
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Gender</label>
+      <form onSubmit={handleSubmit(onSubmit)} style={{ 
+        backgroundColor: 'white',
+        padding: '25px',
+        borderRadius: '10px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+        marginBottom: '30px'
+      }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Gender
+            </label>
             <select 
-              {...register('Gender', { required: true })} 
+              {...register('Gender', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.Gender ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
             </select>
-            {errors.Gender && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.Gender && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Age</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Age
+            </label>
             <input 
               type="number" 
-              {...register('Age', { required: true, min: 1, max: 120 })} 
+              {...register('Age', { required: true, min: 1, max: 120 })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.Age ? '1px solid #F2785C' : '1px solid #ddd',
+                fontFamily: "'IBM Plex Mono', monospace"
               }}
             />
-            {errors.Age && <span style={{ color: 'var(--soft-coral)' }}>Valid age required</span>}
+            {errors.Age && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid age required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Height (m)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Height (m)
+            </label>
             <input 
               type="number" 
-              step="0.01" 
-              {...register('Height', { required: true, min: 0.5, max: 3 })} 
+              step="0.01"
+              {...register('Height', { required: true, min: 0.5, max: 3 })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.Height ? '1px solid #F2785C' : '1px solid #ddd',
+                fontFamily: "'IBM Plex Mono', monospace"
               }}
             />
-            {errors.Height && <span style={{ color: 'var(--soft-coral)' }}>Valid height required</span>}
+            {errors.Height && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid height required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Weight (kg)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Weight (kg)
+            </label>
             <input 
               type="number" 
-              step="0.1" 
-              {...register('Weight', { required: true, min: 1, max: 300 })} 
+              step="0.1"
+              {...register('Weight', { required: true, min: 1, max: 300 })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.Weight ? '1px solid #F2785C' : '1px solid #ddd',
+                fontFamily: "'IBM Plex Mono', monospace"
               }}
             />
-            {errors.Weight && <span style={{ color: 'var(--soft-coral)' }}>Valid weight required</span>}
+            {errors.Weight && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid weight required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Family History of Overweight</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Family History
+            </label>
             <select 
-              {...register('family_history_with_overweight', { required: true })} 
+              {...register('family_history_with_overweight', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.family_history_with_overweight ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
               <option value="yes">Yes</option>
               <option value="no">No</option>
             </select>
-            {errors.family_history_with_overweight && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.family_history_with_overweight && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <h2 style={{ color: 'var(--ink-teal)', marginTop: '30px' }}>Eating Habits</h2>
-          
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Frequent consumption of high caloric food (FAVC)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Frequent High-Calorie Food (FAVC)
+            </label>
             <select 
-              {...register('FAVC', { required: true })} 
+              {...register('FAVC', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.FAVC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
               <option value="yes">Yes</option>
               <option value="no">No</option>
             </select>
-            {errors.FAVC && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.FAVC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Frequency of consumption of vegetables (FCVC)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Vegetable Consumption (FCVC)
+            </label>
             <select 
-              {...register('FCVC', { required: true })} 
+              {...register('FCVC', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.FCVC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
@@ -181,18 +222,20 @@ export default function Home() {
               <option value="2">Sometimes</option>
               <option value="3">Always</option>
             </select>
-            {errors.FCVC && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.FCVC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Number of main meals (NCP)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Number of Main Meals (NCP)
+            </label>
             <select 
-              {...register('NCP', { required: true })} 
+              {...register('NCP', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.NCP ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
@@ -201,18 +244,20 @@ export default function Home() {
               <option value="3">3</option>
               <option value="4">More than 3</option>
             </select>
-            {errors.NCP && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.NCP && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Food between meals (CAEC)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Snacking Between Meals (CAEC)
+            </label>
             <select 
-              {...register('CAEC', { required: true })} 
+              {...register('CAEC', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.CAEC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
@@ -221,18 +266,20 @@ export default function Home() {
               <option value="Frequently">Frequently</option>
               <option value="Always">Always</option>
             </select>
-            {errors.CAEC && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.CAEC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Daily water intake (CH2O)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Daily Water Intake (CH2O)
+            </label>
             <select 
-              {...register('CH2O', { required: true })} 
+              {...register('CH2O', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.CH2O ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
@@ -240,18 +287,20 @@ export default function Home() {
               <option value="2">1-2L</option>
               <option value="3">More than 2L</option>
             </select>
-            {errors.CH2O && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.CH2O && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Consumption of alcohol (CALC)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Alcohol Consumption (CALC)
+            </label>
             <select 
-              {...register('CALC', { required: true })} 
+              {...register('CALC', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.CALC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
@@ -260,77 +309,84 @@ export default function Home() {
               <option value="Frequently">Frequently</option>
               <option value="Always">Always</option>
             </select>
-            {errors.CALC && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.CALC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Monitoring of calorie consumption (SCC)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Calorie Monitoring (SCC)
+            </label>
             <select 
-              {...register('SCC', { required: true })} 
+              {...register('SCC', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.SCC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
               <option value="yes">Yes</option>
               <option value="no">No</option>
             </select>
-            {errors.SCC && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.SCC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <h2 style={{ color: 'var(--ink-teal)', marginTop: '30px' }}>Physical Condition</h2>
-          
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Physical activity frequency (FAF)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Physical Activity (FAF)
+            </label>
             <select 
-              {...register('FAF', { required: true })} 
+              {...register('FAF', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.FAF ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
               <option value="1">Never</option>
               <option value="2">1-2 days/week</option>
               <option value="3">2-4 days/week</option>
-              <option value="4">More than 4 days/week</option>
+              <option value="4">4+ days/week</option>
             </select>
-            {errors.FAF && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.FAF && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Time using technology devices (TUE)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Screen Time (TUE)
+            </label>
             <select 
-              {...register('TUE', { required: true })} 
+              {...register('TUE', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.TUE ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
-              <option value="1">0-2 hours</option>
-              <option value="2">3-5 hours</option>
-              <option value="3">More than 5 hours</option>
+              <option value="1">Less than 1hr</option>
+              <option value="2">1-2 hrs</option>
+              <option value="3">2-4 hrs</option>
+              <option value="4">4+ hrs</option>
             </select>
-            {errors.TUE && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.TUE && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
           
-          <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Transportation used (MTRANS)</label>
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Transport Method (MTRANS)
+            </label>
             <select 
-              {...register('MTRANS', { required: true })} 
+              {...register('MTRANS', { required: true })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
-                borderRadius: '5px', 
-                border: '1px solid #ddd' 
+                borderRadius: '5px',
+                border: errors.MTRANS ? '1px solid #F2785C' : '1px solid #ddd'
               }}
             >
               <option value="">Select</option>
@@ -340,90 +396,165 @@ export default function Home() {
               <option value="Public_Transportation">Public Transportation</option>
               <option value="Walking">Walking</option>
             </select>
-            {errors.MTRANS && <span style={{ color: 'var(--soft-coral)' }}>This field is required</span>}
+            {errors.MTRANS && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
-          <button 
-            type="submit" 
-            disabled={loading}
-            style={{ 
-              backgroundColor: 'var(--warm-gold)', 
-              color: 'white', 
-              border: 'none', 
-              padding: '12px 24px', 
-              borderRadius: '5px', 
-              fontSize: '16px', 
-              cursor: loading ? 'not-allowed' : 'pointer',
-              width: '100%',
-              fontWeight: 'bold'
-            }}
-          >
-            {loading ? 'Processing...' : 'Predict Obesity Level'}
-          </button>
-        </form>
-      ) : (
+        </div>
+        
+        <button 
+          type="submit" 
+          disabled={loading}
+          style={{ 
+            backgroundColor: '#E8A33D',
+            color: 'white',
+            border: 'none',
+            padding: '12px 25px',
+            borderRadius: '5px',
+            fontSize: '16px',
+            fontWeight: '600',
+            cursor: loading ? 'not-allowed' : 'pointer',
+            marginTop: '20px',
+            width: '100%'
+          }}
+        >
+          {loading ? 'Analyzing...' : 'Get Risk Assessment'}
+        </button>
+      </form>
+      
+      {error && (
         <div style={{ 
-          backgroundColor: 'white', 
-          padding: '30px', 
-          borderRadius: '10px', 
-          boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+          backgroundColor: '#F2785C',
+          color: 'white',
+          padding: '15px',
+          borderRadius: '5px',
+          marginBottom: '20px'
+        }}>
+          {error}
+        </div>
+      )}
+      
+      {result && (
+        <div style={{ 
+          backgroundColor: 'white',
+          padding: '25px',
+          borderRadius: '10px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
           textAlign: 'center'
         }}>
-          <h2 style={{ color: 'var(--ink-teal)' }}>Your Obesity Prediction Result</h2>
+          <h2 style={{ 
+            color: '#1C3B3A',
+            fontFamily: "'Bricolage Grotesque', sans-serif",
+            marginBottom: '20px'
+          }}>
+            Your Risk Assessment
+          </h2>
           
-          <div style={{ margin: '30px 0' }}>
-            <h3 style={{ 
-              color: 'var(--ink-teal)', 
-              fontFamily: 'Bricolage Grotesque, sans-serif',
-              marginBottom: '10px'
-            }}>
-              Predicted Level: {result.prediction}
-            </h3>
-            
-            <div className="obesity-spectrum-bar">
-              <div 
-                className="obesity-marker" 
-                style={{ left: `${getMarkerPosition(result.prediction)}%` }}
-              >
-                <div className="obesity-category-label">
-                  {result.prediction.replace(/_/g, ' ')}
-                </div>
-              </div>
-            </div>
-            
+          {/* Custom spectrum bar */}
+          <div style={{ marginBottom: '30px' }}>
             <div style={{ 
-              display: 'flex', 
-              justifyContent: 'space-between', 
-              fontSize: '10px', 
-              color: 'var(--ink-teal)',
-              marginTop: '5px'
+              display: 'flex',
+              height: '20px',
+              borderRadius: '10px',
+              overflow: 'hidden',
+              marginBottom: '15px',
+              position: 'relative'
             }}>
-              <span>Low</span>
-              <span>High</span>
+              {obesityLevels.map((level, index) => (
+                <div 
+                  key={index}
+                  style={{ 
+                    flex: 1,
+                    backgroundColor: level.color,
+                    height: '100%',
+                    borderRight: index < obesityLevels.length - 1 ? '1px solid white' : 'none'
+                  }}
+                />
+              ))}
+              
+              {/* Marker for the user's result */}
+              {result.prediction && getLevelIndex(result.prediction) !== -1 && (
+                <div 
+                  style={{
+                    position: 'absolute',
+                    top: '-15px',
+                    left: `${(getLevelIndex(result.prediction) + 0.5) * (100 / obesityLevels.length)}%`,
+                    transform: 'translateX(-50%)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center'
+                  }}
+                >
+                  <div style={{
+                    width: '0',
+                    height: '0',
+                    borderLeft: '8px solid transparent',
+                    borderRight: '8px solid transparent',
+                    borderBottom: '12px solid #1C3B3A'
+                  }}></div>
+                  <div style={{
+                    marginTop: '5px',
+                    fontWeight: '600',
+                    color: '#1C3B3A',
+                    fontSize: '14px'
+                  }}>
+                    You
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            {/* Labels for the spectrum */}
+            <div style={{ 
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: '12px',
+              color: '#1C3B3A'
+            }}>
+              {obesityLevels.map((level, index) => (
+                <div 
+                  key={index}
+                  style={{ 
+                    width: `${100 / obesityLevels.length}%`,
+                    textAlign: 'center',
+                    transform: 'translateX(-50%)',
+                    marginLeft: `${50 / obesityLevels.length}%`,
+                    position: 'relative'
+                  }}
+                >
+                  {level.name}
+                </div>
+              ))}
             </div>
           </div>
           
-          <div className="obesity-disclaimer">
-            This prediction is based on your provided information and is for informational purposes only. 
-            It is not a medical diagnosis. Please consult with a healthcare professional for personalized advice.
+          <div style={{ 
+            padding: '20px',
+            borderRadius: '8px',
+            backgroundColor: result.prediction === 'Normal_Weight' ? '#6B9080' : 
+                           result.prediction === 'Insufficient_Weight' ? '#8FB9A8' : 
+                           result.prediction.includes('Overweight') ? '#E8A33D' : 
+                           '#F2785C',
+            color: 'white',
+            marginBottom: '20px'
+          }}>
+            <h3 style={{ 
+              margin: 0,
+              fontFamily: "'Bricolage Grotesque', sans-serif"
+            }}>
+              {result.prediction.replace(/_/g, ' ')}
+            </h3>
           </div>
           
-          <button 
-            onClick={() => setResult(null)}
-            style={{ 
-              backgroundColor: 'var(--sage)', 
-              color: 'white', 
-              border: 'none', 
-              padding: '12px 24px', 
-              borderRadius: '5px', 
-              fontSize: '16px', 
-              cursor: 'pointer',
-              marginTop: '30px',
-              fontWeight: 'bold'
-            }}
-          >
-            Make Another Prediction
-          </button>
+          <p style={{ 
+            fontSize: '14px',
+            color: '#666',
+            fontStyle: 'italic',
+            maxWidth: '600px',
+            margin: '0 auto'
+          }}>
+            Note: This assessment is based on machine learning analysis of eating habits and physical condition. 
+            It is for informational purposes only and not a medical diagnosis. Please consult with a healthcare 
+            professional for personalized advice.
+          </p>
         </div>
       )}
     </div>
