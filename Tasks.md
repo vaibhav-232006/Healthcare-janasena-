@@ -4,20 +4,17 @@ Add tasks below each day. The agent picks the FIRST unchecked task under "Today"
 When done, it checks it off with today's date automatically — don't edit that part yourself.
 
 ## Today
-- [x] Improve the frontend UI/UX for the results page and form:
-      1) Display the /predict response in a clean, styled layout instead of raw JSON —
-         a card showing the obesity level, a card for the diet recommendation, and a
-         list of exercise cards each showing the exercise name with a clickable YouTube
-         link (open in new tab).
-      2) Add a loading indicator while waiting for the API response after form submit.
-      3) Add a friendly on-page error message if the fetch to the backend fails
-         (not just a console error) telling the user to try again.
-      4) Keep the existing medical disclaimer visible and prominent, near the results
-         section as well as the form.
-      5) General visual polish: consistent spacing/typography, a calm/trustworthy color
-         scheme fitting a health app, mobile-responsive layout.
-      Do NOT change the form fields, API endpoint, or any backend code — frontend only.
-      (Completed on 2023-11-20)
+- [ ] Redesign the frontend visual style (frontend files only, do not touch the API contract
+      or form field names):
+      Colors: #1C3B3A (ink teal, text), #E8A33D (warm gold, primary accent), #F2785C (soft
+      coral, secondary accent), #6B9080 (sage, positive indicator), #FAF6F0 (warm paper
+      background). Never use harsh red for higher-weight categories - keep tone supportive.
+      Fonts (import from Google Fonts): "Bricolage Grotesque" for headings, "Inter" for body
+      text, "IBM Plex Mono" for numbers/stats (age, weight, percentages).
+      Results page: replace the plain colored obesity-level badge with a custom horizontal
+      spectrum bar showing all 7 categories as connected gradient segments (sage to gold to
+      coral), with a marker pinned at the user's actual result and the category name above it.
+      Keep spacing consistent, mobile-responsive, and the disclaimer clearly visible.
 
 ## Backlog (move up to "Today" when ready)
 - [ ] (Later) Explore a lightweight incremental fine-tuning step that nudges the model using
