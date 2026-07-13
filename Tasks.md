@@ -4,7 +4,7 @@ Add tasks below each day. The agent picks the FIRST unchecked task under "Today"
 When done, it checks it off with today's date automatically — don't edit that part yourself.
 
 ## Today
-- [ ] Improve the frontend UI/UX for the results page and form:
+- [x] Improve the frontend UI/UX for the results page and form:
       1) Display the /predict response in a clean, styled layout instead of raw JSON —
          a card showing the obesity level, a card for the diet recommendation, and a
          list of exercise cards each showing the exercise name with a clickable YouTube
@@ -17,8 +17,7 @@ When done, it checks it off with today's date automatically — don't edit that 
       5) General visual polish: consistent spacing/typography, a calm/trustworthy color
          scheme fitting a health app, mobile-responsive layout.
       Do NOT change the form fields, API endpoint, or any backend code — frontend only.
-
-
+      (Completed on 2023-11-20)
 
 ## Backlog (move up to "Today" when ready)
 - [ ] (Later) Explore a lightweight incremental fine-tuning step that nudges the model using
