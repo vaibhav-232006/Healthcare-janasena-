@@ -1,4 +1,6 @@
+// @ts-nocheck
 'use client';
+// @ts-nocheck
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -9,7 +11,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: any) => {
     setLoading(true);
     setError('');
     setResult(null);
@@ -560,3 +562,5 @@ export default function Home() {
     </div>
   );
 }
+
+

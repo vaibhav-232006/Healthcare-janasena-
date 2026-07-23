@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List
 import joblib
@@ -6,6 +7,15 @@ import pandas as pd
 from exercises import EXERCISE_LIBRARY
 
 app = FastAPI()
+
+# Allow the Next.js frontend (different port = different origin) to call this API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Load the trained model and the matching preprocessing objects from training
 try:
@@ -20,7 +30,6 @@ except FileNotFoundError:
     y_le = None
     print("Warning: model files not found. Using dummy model.")
 
-# Define the input model based on the dataset fields
 class ObesityPredictionRequest(BaseModel):
     gender: str
     age: int
@@ -38,7 +47,6 @@ class ObesityPredictionRequest(BaseModel):
     tue: int
     mtrans: str
 
-# Diet recommendations based on obesity level
 diet_recommendations = {
     "Insufficient_Weight": "Increase caloric intake with nutrient-dense foods. Include healthy fats like avocados, nuts, and olive oil. Eat frequent small meals and consider protein shakes.",
     "Normal_Weight": "Maintain a balanced diet with a variety of fruits, vegetables, lean proteins, and whole grains. Control portion sizes and stay hydrated.",
@@ -79,16 +87,13 @@ def predict_obesity(data: ObesityPredictionRequest):
         df = pd.DataFrame(input_data)
 
         if model is not None:
-            # Encode categorical columns using the SAME encoders fit during training
             categorical_columns = ['Gender', 'family_history_with_overweight', 'FAVC', 'CAEC', 'SMOKE', 'SCC', 'CALC', 'MTRANS']
             for col in categorical_columns:
                 le = le_dict[col]
                 df[col] = le.transform(df[col].astype(str))
 
-            # Scale using the SAME scaler fit during training
             df_scaled = scaler.transform(df)
 
-            # Predict, then decode the numeric result back to the real label
             pred_encoded = model.predict(df_scaled)[0]
             prediction = y_le.inverse_transform([pred_encoded])[0]
         else:
