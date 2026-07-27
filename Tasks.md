@@ -4,19 +4,19 @@ Add tasks below each day. The agent picks the FIRST unchecked task under "Today"
 When done, it checks it off with today's date automatically — don't edit that part yourself.
 
 ## Today
-- [x] Redesign the frontend visual style (frontend files only, do not touch the API contract
-      or form field names):
-      Colors: #1C3B3A (ink teal, text), #E8A33D (warm gold, primary accent), #F2785C (soft
-      coral, secondary accent), #6B9080 (sage, positive indicator), #FAF6F0 (warm paper
-      background). Never use harsh red for higher-weight categories - keep tone supportive.
-      Fonts (import from Google Fonts): "Bricolage Grotesque" for headings, "Inter" for body
-      text, "IBM Plex Mono" for numbers/stats (age, weight, percentages).
-      Results page: replace the plain colored obesity-level badge with a custom horizontal
-      spectrum bar showing all 7 categories as connected gradient segments (sage to gold to
-      coral), with a marker pinned at the user's actual result and the category name above it.
-      Keep spacing consistent, mobile-responsive, and the disclaimer clearly visible.
-      (Completed on 2024-05-15)
-
+-- [ ] Add an optional "Attach Blood Report" upload field to the form:
+      - A file input (accept images: jpg, png) placed near the habits section, clearly
+        labeled as optional and for the user's own reference.
+      - On mobile, let it open the camera directly if possible (use the `capture`
+        attribute on the file input).
+      - Show a preview thumbnail of the selected image once chosen.
+      - After a successful prediction, show the attached image (if any) alongside the
+        results, so the user can view it next to their assessment.
+      - CRITICAL: this image must NEVER be sent to the backend, uploaded anywhere, or
+        saved/persisted in any way (no localStorage, no server upload, no database). It
+        exists only in the browser's memory for that page visit and disappears on
+        refresh. No OCR, no data extraction — purely a visual attachment for reference.
+      Frontend only — do not modify backend/main.py or the API contract.
 ## Backlog (move up to "Today" when ready)
 - [ ] (Later) Explore a lightweight incremental fine-tuning step that nudges the model using
       an in-memory batch of recent predictions, discarded after each retrain cycle — this is
