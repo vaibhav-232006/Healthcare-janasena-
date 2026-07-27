@@ -2,7 +2,7 @@
 'use client';
 // @ts-nocheck
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
 export default function Home() {
@@ -10,6 +10,8 @@ export default function Home() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const onSubmit = async (data: any) => {
     setLoading(true);
@@ -38,6 +40,26 @@ export default function Home() {
       setLoading(false);
     }
   };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+    } else {
+      setImageFile(null);
+      setPreviewUrl(null);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   // Obesity levels in order for the spectrum bar
   const obesityLevels = [
@@ -289,7 +311,7 @@ export default function Home() {
               <option value="2">1-2L</option>
               <option value="3">More than 2L</option>
             </select>
-            {errors.CH2O && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
+            {errors.CH2O && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid water intake required</span>}
           </div>
           
           <div>
@@ -399,6 +421,30 @@ export default function Home() {
               <option value="Walking">Walking</option>
             </select>
             {errors.MTRANS && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
+          </div>
+          
+          {/* Optional Blood Report Upload */}
+          <div>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Attach Blood Report (optional)
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              capture="environment"
+              onChange={handleImageChange}
+              style={{ 
+                width: '100%', 
+                padding: '10px', 
+                borderRadius: '5px',
+                border: '1px solid #ddd'
+              }}
+            />
+            {previewUrl && (
+              <div style={{ marginTop: '10px' }}>
+                <img src={previewUrl} alt="Preview" style={{ maxWidth: '200px', height: 'auto', borderRadius: '5px' }} />
+              </div>
+            )}
           </div>
         </div>
         
@@ -559,8 +605,21 @@ export default function Home() {
           </p>
         </div>
       )}
+      
+      {/* Display attached image with results if any */}
+      {result && previewUrl && (
+        <div style={{ 
+          marginTop: '20px',
+          textAlign: 'center',
+          backgroundColor: 'white',
+          padding: '15px',
+          borderRadius: '10px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+        }}>
+          <h3 style={{ marginBottom: '10px' }}>Attached Blood Report</h3>
+          <img src={previewUrl} alt="Blood Report" style={{ maxWidth: '400px', height: 'auto', borderRadius: '5px' }} />
+        </div>
+      )}
     </div>
   );
 }
-
-
