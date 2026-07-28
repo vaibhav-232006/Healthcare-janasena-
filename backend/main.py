@@ -11,18 +11,20 @@ app = FastAPI()
 # Allow the Next.js frontend (different port = different origin) to call this API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "http://localhost:3001"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Load the trained model and the matching preprocessing objects from training
+import os
+model_dir = os.path.join(os.path.dirname(__file__))
 try:
-    model = joblib.load('model.pkl')
-    scaler = joblib.load('scaler.pkl')
-    le_dict = joblib.load('le_dict.pkl')
-    y_le = joblib.load('y_le.pkl')
+    model = joblib.load(os.path.join(model_dir, 'model.pkl'))
+    scaler = joblib.load(os.path.join(model_dir, 'scaler.pkl'))
+    le_dict = joblib.load(os.path.join(model_dir, 'le_dict.pkl'))
+    y_le = joblib.load(os.path.join(model_dir, 'y_le.pkl'))
 except FileNotFoundError:
     model = None
     scaler = None
@@ -31,21 +33,23 @@ except FileNotFoundError:
     print("Warning: model files not found. Using dummy model.")
 
 class ObesityPredictionRequest(BaseModel):
-    gender: str
-    age: int
-    weight: float
-    height: float
-    familyHistory: str
-    favc: str
-    fcvc: int
-    ncp: int
-    caec: str
-    ch2o: int
-    calc: str
-    scc: str
-    faf: int
-    tue: int
-    mtrans: str
+    Gender: str
+    Age: int
+    Height: float
+    Weight: float
+    family_history_with_overweight: str
+    FAVC: str
+    FCVC: int
+    NCP: int
+    CAEC: str
+    CH2O: int
+    CALC: str
+    SCC: str
+    FAF: int
+    TUE: int
+    MTRANS: str
+    
+    model_config = {"populate_by_name": True}
 
 diet_recommendations = {
     "Insufficient_Weight": "Increase caloric intake with nutrient-dense foods. Include healthy fats like avocados, nuts, and olive oil. Eat frequent small meals and consider protein shakes.",
@@ -66,22 +70,22 @@ def predict_obesity(data: ObesityPredictionRequest):
     # Note: No user input is written to any database, file, or log - predictions run in-memory per request only
     try:
         input_data = {
-            'Gender': [data.gender],
-            'Age': [data.age],
-            'Height': [data.height],
-            'Weight': [data.weight],
-            'family_history_with_overweight': [data.familyHistory],
-            'FAVC': [data.favc],
-            'FCVC': [data.fcvc],
-            'NCP': [data.ncp],
-            'CAEC': [data.caec],
+            'Gender': [data.Gender],
+            'Age': [data.Age],
+            'Height': [data.Height],
+            'Weight': [data.Weight],
+            'family_history_with_overweight': [data.family_history_with_overweight],
+            'FAVC': [data.FAVC],
+            'FCVC': [data.FCVC],
+            'NCP': [data.NCP],
+            'CAEC': [data.CAEC],
             'SMOKE': ['no'],
-            'CH2O': [data.ch2o],
-            'SCC': [data.scc],
-            'FAF': [data.faf],
-            'TUE': [data.tue],
-            'CALC': [data.calc],
-            'MTRANS': [data.mtrans]
+            'CH2O': [data.CH2O],
+            'SCC': [data.SCC],
+            'FAF': [data.FAF],
+            'TUE': [data.TUE],
+            'CALC': [data.CALC],
+            'MTRANS': [data.MTRANS]
         }
 
         df = pd.DataFrame(input_data)
@@ -103,7 +107,7 @@ def predict_obesity(data: ObesityPredictionRequest):
         exercises = EXERCISE_LIBRARY.get(prediction, [])
 
         return {
-            "obesity_level": prediction,
+            "prediction": prediction,
             "diet_recommendation": diet_recommendation,
             "exercises": exercises
         }
