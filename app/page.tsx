@@ -12,6 +12,23 @@ export default function Home() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
+  // New state for patient concern section
+  const [patientConcern, setPatientConcern] = useState<string>('');
+  const [suggestedPrompt, setSuggestedPrompt] = useState<string>('');
+
+  // Load saved patient concern from localStorage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('patient_concern');
+    if (saved) {
+      setPatientConcern(saved);
+    }
+  }, []);
+
+  // Autosave patient concern to localStorage
+  useEffect(() => {
+    localStorage.setItem('patient_concern', patientConcern);
+  }, [patientConcern]);
+
   const onSubmit = async (data: any) => {
     setLoading(true);
     setError('');
@@ -34,7 +51,9 @@ export default function Home() {
       SCC: data.SCC,
       FAF: parseInt(data.FAF, 10),
       TUE: parseInt(data.TUE, 10),
-      MTRANS: data.MTRANS
+      MTRANS: data.MTRANS,
+      // Include patient concern
+      patient_concern: data.patient_concern || ''
     };
 
     try {
@@ -107,6 +126,23 @@ export default function Home() {
     return obesityLevels.findIndex(item => item.name === displayName);
   };
 
+  // Suggested prompts for patient concern
+  const promptOptions = [
+    'General Checkup',
+    'Weight Management',
+    'Diabetes',
+    'Heart Health',
+    'Kidney Function',
+    'Liver Function',
+    'Thyroid',
+    'Vitamin Deficiency',
+    'Cancer Screening',
+    'Mental Health',
+    'Pregnancy',
+    'Senior Care',
+    'Other'
+  ];
+
   return (
     <div style={{ 
       maxWidth: '800px', 
@@ -122,6 +158,89 @@ export default function Home() {
       }}>
         Obesity Risk Assessment
       </h1>
+      
+      {/* Patient Concern Section */}
+      <div style={{ 
+        backgroundColor: 'white',
+        padding: '25px',
+        borderRadius: '10px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+        marginBottom: '30px'
+      }}>
+        <h2 style={{ 
+          color: '#1C3B3A',
+          fontFamily: "'Bricolage Grotesque', sans-serif",
+          marginBottom: '15px',
+          fontSize: '18px'
+        }}>
+          What would you like the AI to focus on?
+        </h2>
+        <textarea
+          {...register('patient_concern', { required: false })}
+          value={patientConcern}
+          onChange={(e) => setPatientConcern(e.target.value)}
+          style={{
+            width: '100%',
+            minHeight: '120px',
+            padding: '10px',
+            borderRadius: '5px',
+            border: errors.patient_concern ? '1px solid #F2785C' : '1px solid #ddd',
+            fontFamily: "'IBM Plex Mono', monospace",
+            resize: 'vertical'
+          }}
+          placeholder="Describe your symptoms, concerns, questions, family history, doctor recommendations, or any additional context."
+        />
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center',
+          marginTop: '5px'
+        }}>
+          <span style={{ fontSize: '12px', color: '#666' }}>
+            {patientConcern.length}/500
+          </span>
+          <div>
+            <select
+              value={suggestedPrompt}
+              onChange={(e) => {
+                setSuggestedPrompt(e.target.value);
+                setPatientConcern(e.target.value);
+              }}
+              style={{
+                marginRight: '10px',
+                padding: '5px',
+                borderRadius: '5px',
+                border: '1px solid #ddd'
+              }}
+            >
+              <option value="">Suggested prompts</option>
+              {promptOptions.map((opt, idx) => (
+                <option key={idx} value={opt}>{opt}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                const saved = localStorage.getItem('patient_concern');
+                if (saved) {
+                  setPatientConcern(saved);
+                }
+              }}
+              style={{
+                padding: '5px 10px',
+                borderRadius: '5px',
+                border: 'none',
+                backgroundColor: '#E8A33D',
+                color: 'white',
+                cursor: 'pointer'
+              }}
+            >
+              Load Draft
+            </button>
+          </div>
+        </div>
+        {errors.patient_concern && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
+      </div>
       
       <form onSubmit={handleSubmit(onSubmit)} style={{ 
         backgroundColor: 'white',

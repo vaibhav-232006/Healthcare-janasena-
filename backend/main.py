@@ -48,8 +48,8 @@ class ObesityPredictionRequest(BaseModel):
     FAF: int
     TUE: int
     MTRANS: str
-    
-    model_config = {"populate_by_name": True}
+    # New field for patient concern
+    patient_concern: str = ""
 
 diet_recommendations = {
     "Insufficient_Weight": "Increase caloric intake with nutrient-dense foods. Include healthy fats like avocados, nuts, and olive oil. Eat frequent small meals and consider protein shakes.",
@@ -109,7 +109,8 @@ def predict_obesity(data: ObesityPredictionRequest):
         return {
             "prediction": prediction,
             "diet_recommendation": diet_recommendation,
-            "exercises": exercises
+            "exercises": exercises,
+            "patient_concern": data.patient_concern
         }
     except Exception as e:
         return {
