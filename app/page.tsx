@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client';
 // @ts-nocheck
 
@@ -18,13 +17,33 @@ export default function Home() {
     setError('');
     setResult(null);
     
+    // Convert numeric fields to proper types
+    const parsedData = {
+      ...data,
+      Gender: data.Gender,
+      Age: parseInt(data.Age, 10),
+      Height: parseFloat(data.Height) / 100, // convert cm to m
+      Weight: parseFloat(data.Weight),
+      family_history_with_overweight: data.family_history_with_overweight,
+      FAVC: data.FAVC,
+      FCVC: parseInt(data.FCVC, 10),
+      NCP: parseInt(data.NCP, 10),
+      CAEC: data.CAEC,
+      CH2O: parseInt(data.CH2O, 10),
+      CALC: data.CALC,
+      SCC: data.SCC,
+      FAF: parseInt(data.FAF, 10),
+      TUE: parseInt(data.TUE, 10),
+      MTRANS: data.MTRANS
+    };
+
     try {
       const response = await fetch('http://localhost:8000/predict', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(parsedData),
       });
       
       if (!response.ok) {
@@ -152,12 +171,12 @@ export default function Home() {
           
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
-              Height (m)
+              Height (cm)
             </label>
             <input 
               type="number" 
-              step="0.01"
-              {...register('Height', { required: true, min: 0.5, max: 3 })}
+              step="1"
+              {...register('Height', { required: true, min: 50, max: 250 })}
               style={{ 
                 width: '100%', 
                 padding: '10px', 
@@ -560,7 +579,7 @@ export default function Home() {
               {obesityLevels.map((level, index) => (
                 <div 
                   key={index}
-                  style={{ 
+                  style={{
                     width: `${100 / obesityLevels.length}%`,
                     textAlign: 'center',
                     transform: 'translateX(-50%)',
@@ -614,7 +633,7 @@ export default function Home() {
           backgroundColor: 'white',
           padding: '15px',
           borderRadius: '10px',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+          boxShadow: '0 4x 12px rgba(0,0,0,0.05)'
         }}>
           <h3 style={{ marginBottom: '10px' }}>Attached Blood Report</h3>
           <img src={previewUrl} alt="Blood Report" style={{ maxWidth: '400px', height: 'auto', borderRadius: '5px' }} />
