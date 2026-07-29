@@ -30,6 +30,7 @@ body {
       var(--background-end-rgb)
     )
     var(--background-start-rgb);
+  scroll-behavior: smooth;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -49,4 +50,84 @@ a {
   html {
     color-scheme: light;
   }
+}
+
+/* Navigation Bar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: var(--warm-paper);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.navbar .brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--ink-teal);
+}
+.navbar .nav-link {
+  color: var(--ink-teal);
+  text-decoration: none;
+  font-weight: 600;
+  margin-left: 1rem;
+}
+.navbar .nav-link:hover {
+  color: var(--warm-gold);
+}
+
+/* Footer */
+.footer {
+  margin-top: auto;
+  padding: 1rem 2rem;
+  background: var(--warm-paper);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ink-teal);
+}
+.footer a {
+  color: var(--warm-gold);
+  text-decoration: none;
+}
+.footer a:hover {
+  text-decoration: underline;
+}
+.divider {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 0.5rem 0;
+}
+
+/* About Us Section */
+.about-us {
+  padding: 2rem;
+  background: var(--warm-paper);
+}
+.about-us h2 {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+.about-us .cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+.about-us .card {
+  background: white;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  flex: 1 1 200px;
+  text-align: center;
+}
+.about-us .card svg,
+.about-us .card span {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 0.5rem;
+  fill: var(--warm-gold);
 }

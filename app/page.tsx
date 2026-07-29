@@ -99,31 +99,31 @@ export default function Home() {
     };
   }, [previewUrl]);
 
-  // Obesity levels in order for the spectrum bar
-  const obesityLevels = [
-    { name: 'Insufficient Weight', color: '#6B9080' },
-    { name: 'Normal Weight', color: '#8FB9A8' },
-    { name: 'Overweight Level I', color: '#B4D2C5' },
-    { name: 'Overweight Level II', color: '#D9E6D3' },
-    { name: 'Obesity Type I', color: '#F2D4B6' },
-    { name: 'Obesity Type II', color: '#E8A33D' },
-    { name: 'Obesity Type III', color: '#F2785C' }
+  // Generic health levels in order for the spectrum bar
+  const healthLevels = [
+    { name: 'Very Low Risk', color: '#6B9080' },
+    { name: 'Low Risk', color: '#8FB9A8' },
+    { name: 'Moderate Risk', color: '#B4D2C5' },
+    { name: 'High Risk', color: '#D9E6D3' },
+    { name: 'Very High Risk', color: '#F2D4B6' },
+    { name: 'Critical Risk', color: '#E8A33D' },
+    { name: 'Severe Risk', color: '#F2785C' }
   ];
 
   // Find index of predicted level
   const getLevelIndex = (level) => {
     const levelMap = {
-      'Insufficient_Weight': 'Insufficient Weight',
-      'Normal_Weight': 'Normal Weight',
-      'Overweight_Level_I': 'Overweight Level I',
-      'Overweight_Level_II': 'Overweight Level II',
-      'Obesity_Type_I': 'Obesity Type I',
-      'Obesity_Type_II': 'Obesity Type II',
-      'Obesity_Type_III': 'Obesity Type III'
+      'Insufficient_Weight': 'Very Low Risk',
+      'Normal_Weight': 'Low Risk',
+      'Overweight_Level_I': 'Moderate Risk',
+      'Overweight_Level_II': 'High Risk',
+      'Obesity_Type_I': 'Very High Risk',
+      'Obesity_Type_II': 'Critical Risk',
+      'Obesity_Type_III': 'Severe Risk'
     };
     
     const displayName = levelMap[level] || level;
-    return obesityLevels.findIndex(item => item.name === displayName);
+    return healthLevels.findIndex(item => item.name === displayName);
   };
 
   // Suggested prompts for patient concern
@@ -156,7 +156,7 @@ export default function Home() {
         textAlign: 'center',
         marginBottom: '30px'
       }}>
-        Obesity Risk Assessment
+        Your Health Insights
       </h1>
       
       {/* Patient Concern Section */}
@@ -631,7 +631,7 @@ export default function Home() {
             fontFamily: "'Bricolage Grotesque', sans-serif",
             marginBottom: '20px'
           }}>
-            Your Risk Assessment
+            Your Health Insights
           </h2>
           
           {/* Custom spectrum bar */}
@@ -644,14 +644,14 @@ export default function Home() {
               marginBottom: '15px',
               position: 'relative'
             }}>
-              {obesityLevels.map((level, index) => (
+              {healthLevels.map((level, index) => (
                 <div 
                   key={index}
                   style={{ 
                     flex: 1,
                     backgroundColor: level.color,
                     height: '100%',
-                    borderRight: index < obesityLevels.length - 1 ? '1px solid white' : 'none'
+                    borderRight: index < healthLevels.length - 1 ? '1px solid white' : 'none'
                   }}
                 />
               ))}
@@ -662,7 +662,7 @@ export default function Home() {
                   style={{
                     position: 'absolute',
                     top: '-15px',
-                    left: `${(getLevelIndex(result.prediction) + 0.5) * (100 / obesityLevels.length)}%`,
+                    left: `${(getLevelIndex(result.prediction) + 0.5) * (100 / healthLevels.length)}%`,
                     transform: 'translateX(-50%)',
                     display: 'flex',
                     flexDirection: 'column',
@@ -695,14 +695,14 @@ export default function Home() {
               fontSize: '12px',
               color: '#1C3B3A'
             }}>
-              {obesityLevels.map((level, index) => (
+              {healthLevels.map((level, index) => (
                 <div 
                   key={index}
                   style={{
-                    width: `${100 / obesityLevels.length}%`,
+                    width: `${100 / healthLevels.length}%`,
                     textAlign: 'center',
                     transform: 'translateX(-50%)',
-                    marginLeft: `${50 / obesityLevels.length}%`,
+                    marginLeft: `${50 / healthLevels.length}%`,
                     position: 'relative'
                   }}
                 >
@@ -758,6 +758,33 @@ export default function Home() {
           <img src={previewUrl} alt="Blood Report" style={{ maxWidth: '400px', height: 'auto', borderRadius: '5px' }} />
         </div>
       )}
+      
+      {/* About Us Section */}
+      <section id="about-us" className="about-us">
+        <h2>About Us</h2>
+        <div className="cards">
+          <div className="card">
+            <span role="img" aria-label="AI">🤖</span>
+            <h3>AI-powered medical report analysis</h3>
+          </div>
+          <div className="card">
+            <span role="img" aria-label="Personalized">🧑‍⚕️</span>
+            <h3>Personalized health insights</h3>
+          </div>
+          <div className="card">
+            <span role="img" aria-label="Secure">🔒</span>
+            <h3>Secure and private data handling</h3>
+          </div>
+          <div className="card">
+            <span role="img" aria-label="Easy">📄</span>
+            <h3>Easy-to-understand health reports</h3>
+          </div>
+          <div className="card">
+            <span role="img" aria-label="Help">🩺</span>
+            <h3>Help patients better understand their medical reports</h3>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
