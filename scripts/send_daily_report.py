@@ -4,15 +4,22 @@ for the Janasena project. Reuses the same bot as WashXChange — the project nam
 message is how you'll tell the two updates apart in the same chat.
 """
 
+import os
 import subprocess
 from datetime import date
 
 import requests
 
-# ==== Same bot as WashXChange — reused on purpose ====
-TELEGRAM_BOT_TOKEN = "8863810446:AAFIApg1hY5q-WNXMUuLBKOxCjeGQlTc0nQ"
-TELEGRAM_CHAT_ID = "8835905042"
-# =======================================================
+# Read from environment variables instead of hardcoding — keeps secrets out of git.
+# Set these once with: setx TELEGRAM_BOT_TOKEN "your-token"  and  setx TELEGRAM_CHAT_ID "your-id"
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
+
+if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+    raise SystemExit(
+        "Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID environment variable. "
+        "Set them with setx, then reopen your terminal."
+    )
 
 PROJECT_DIR = r"C:\Users\gogan\OneDrive\Desktop\janasena"
 

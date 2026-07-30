@@ -5,15 +5,16 @@ REM ==== EDIT THIS if your project folder is somewhere else ====
 set PROJECT_DIR=C:\Users\gogan\OneDrive\Desktop\janasena
 REM ==============================================================
 
-REM Choose: LOCAL (free, offline, your 14b model) / OLLAMA_CLOUD (free with usage
-REM limits, needs internet + you're already signed in, qwen3-coder:480b) /
-REM CLAUDE_CLOUD (uses your Anthropic API credit, needs internet + API key)
+REM Choose: LOCAL (free, offline, your 14b model) / OLLAMA_CLOUD (free,
+REM level-1/lightest usage tier per Ollama's own pricing page, needs internet +
+REM you're already signed in) / CLAUDE_CLOUD (uses your Anthropic API credit,
+REM needs internet + API key)
 set MODE=OLLAMA_CLOUD
 
 if "%MODE%"=="CLAUDE_CLOUD" (
     set MODEL=anthropic/claude-sonnet-5
 ) else if "%MODE%"=="OLLAMA_CLOUD" (
-    set MODEL=ollama/qwen3-coder:480b-cloud
+    set MODEL=ollama/gpt-oss:20b-cloud
 ) else (
     set MODEL=ollama/qwen2.5-coder:14b
 )
@@ -36,13 +37,15 @@ echo ===========================================
 echo.
 
 for /l %%i in (1,1,%MAX_TASKS%) do (
+    echo.
     echo --- Task run %%i of %MAX_TASKS% ---
-    aider --model %MODEL% --yes-always --no-show-model-warnings --file TASKS.md --message "Read TASKS.md. Find the FIRST task under 'Today' that is not checked off with [x]. Implement it fully in this codebase, following the conventions listed under 'Notes for the agent' in TASKS.md. If tests exist, run them. When finished, edit TASKS.md to mark that task as [x] complete and add today's date next to it. If there are no unchecked tasks left under Today, do not change any code and just reply with the exact text NO_TASKS_LEFT. Do not attempt a second task in this run." > "%TEMP%\aider_output_janasena_%%i.txt" 2>&1
-    type "%TEMP%\aider_output_janasena_%%i.txt"
-    findstr /C:"NO_TASKS_LEFT" "%TEMP%\aider_output_janasena_%%i.txt" >nul
-    if !errorlevel! equ 0 (
+    echo.
+    aider --model %MODEL% --yes-always --no-show-model-warnings --file TASKS.md --message "Read TASKS.md. Find the FIRST task under 'Today' that is not checked off with [x]. Implement it fully in this codebase, following the conventions listed under 'Notes for the agent' in TASKS.md. If tests exist, run them. When finished, edit TASKS.md to mark that task as [x] complete and add today's date next to it. Do not attempt a second task in this run."
+
+    for /f %%c in ('python "%PROJECT_DIR%\scripts\count_remaining_tasks.py" "%PROJECT_DIR%\TASKS.md"') do set REMAINING=%%c
+    if "!REMAINING!"=="0" (
         echo.
-        echo No tasks left for today. Stopping early.
+        echo All Today tasks are checked off. Stopping early.
         goto :report
     )
 )
