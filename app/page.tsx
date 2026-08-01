@@ -1,79 +1,116 @@
 'use client';
-// @ts-nocheck
 
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldValues } from 'react-hook-form';
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ??
+  "http://localhost:8000";
+
+interface Exercise {
+  name: string;
+  link: string;
+}
+
+interface PredictionResult {
+  prediction: string;
+  diet_recommendation: string;
+  exercises: Exercise[];
+  patient_concern: string;
+}
 
 export default function Home() {
   const { register, handleSubmit, formState: { errors } } = useForm();
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  // New state for patient concern section
-  const [patientConcern, setPatientConcern] = useState<string>('');
-  const [suggestedPrompt, setSuggestedPrompt] = useState<string>('');
-
-  // Load saved patient concern from localStorage on mount
-  useEffect(() => {
-    const saved = localStorage.getItem('patient_concern');
-    if (saved) {
-      setPatientConcern(saved);
+  // New state for patient concern section — lazy-init from localStorage
+  const [patientConcern, setPatientConcern] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('patient_concern') ?? '';
     }
-  }, []);
+    return '';
+  });
+  const [suggestedPrompt, setSuggestedPrompt] = useState<string>('');
 
   // Autosave patient concern to localStorage
   useEffect(() => {
     localStorage.setItem('patient_concern', patientConcern);
   }, [patientConcern]);
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: FieldValues) => {
     setLoading(true);
     setError('');
     setResult(null);
-    
+
     // Convert numeric fields to proper types
     const parsedData = {
-      ...data,
-      Gender: data.Gender,
-      Age: parseInt(data.Age, 10),
-      Height: parseFloat(data.Height) / 100, // convert cm to m
-      Weight: parseFloat(data.Weight),
-      family_history_with_overweight: data.family_history_with_overweight,
-      FAVC: data.FAVC,
-      FCVC: parseInt(data.FCVC, 10),
-      NCP: parseInt(data.NCP, 10),
-      CAEC: data.CAEC,
-      CH2O: parseInt(data.CH2O, 10),
-      CALC: data.CALC,
-      SCC: data.SCC,
-      FAF: parseInt(data.FAF, 10),
-      TUE: parseInt(data.TUE, 10),
-      MTRANS: data.MTRANS,
+      gender: data.Gender,
+      age: parseFloat(data.Age),
+      height: parseFloat(data.Height) / 100, // convert cm to m
+      weight: parseFloat(data.Weight),
+      familyHistory: data.family_history_with_overweight,
+      favc: data.FAVC,
+      fcvc: parseFloat(data.FCVC),
+      ncp: parseFloat(data.NCP),
+      caec: data.CAEC,
+      ch2o: parseFloat(data.CH2O),
+      calc: data.CALC,
+      scc: data.SCC,
+      faf: parseFloat(data.FAF),
+      tue: parseFloat(data.TUE),
+      mtrans: data.MTRANS,
       // Include patient concern
-      patient_concern: data.patient_concern || ''
+      patient_concern: patientConcern,
     };
 
+    console.log('[Frontend] Submitting form data:', parsedData);
+
     try {
-      const response = await fetch('http://localhost:8000/predict', {
+      const response = await fetch(`${API_URL}/predict`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(parsedData),
       });
-      
+
+      console.log('[Frontend] Response status:', response.status);
+
       if (!response.ok) {
-        throw new Error('Failed to get prediction');
+        // Try to extract the backend error message
+        let backendMessage = 'Failed to get prediction';
+        try {
+          const errorData = await response.json();
+          console.error('[Frontend] Backend error response:', errorData);
+          if (typeof errorData?.detail === 'string') {
+            backendMessage = errorData.detail;
+          } else if (Array.isArray(errorData?.detail)) {
+            backendMessage = errorData.detail
+              .map((d: { msg?: string }) => d.msg ?? String(d))
+              .join(', ');
+          } else {
+            backendMessage =
+              errorData?.message ?? errorData?.error ?? backendMessage;
+          }
+        } catch {
+          console.error('[Frontend] Could not parse error response body');
+        }
+        throw new Error(backendMessage);
       }
-      
-      const prediction = await response.json();
-      setResult(prediction);
-    } catch (err) {
-      setError('Error getting prediction. Please try again.');
-      console.error(err);
+
+      const predictionResult: PredictionResult = await response.json();
+      console.log('[Frontend] Received prediction result:', predictionResult);
+      setResult(predictionResult);
+    } catch (err: unknown) {
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : 'Error getting prediction. Please try again.';
+      setError(errorMessage);
+      console.error('[Frontend] Prediction error:', err);
     } finally {
       setLoading(false);
     }
@@ -82,11 +119,9 @@ export default function Home() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setImageFile(file);
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
     } else {
-      setImageFile(null);
       setPreviewUrl(null);
     }
   };
@@ -111,8 +146,8 @@ export default function Home() {
   ];
 
   // Find index of predicted level
-  const getLevelIndex = (level) => {
-    const levelMap = {
+  const getLevelIndex = (level: string) => {
+    const levelMap: Record<string, string> = {
       'Insufficient_Weight': 'Very Low Risk',
       'Normal_Weight': 'Low Risk',
       'Overweight_Level_I': 'Moderate Risk',
@@ -121,7 +156,7 @@ export default function Home() {
       'Obesity_Type_II': 'Critical Risk',
       'Obesity_Type_III': 'Severe Risk'
     };
-    
+
     const displayName = levelMap[level] || level;
     return healthLevels.findIndex(item => item.name === displayName);
   };
@@ -144,30 +179,30 @@ export default function Home() {
   ];
 
   return (
-    <div style={{ 
-      maxWidth: '800px', 
-      margin: '0 auto', 
+    <div style={{
+      maxWidth: '800px',
+      margin: '0 auto',
       padding: '20px',
       backgroundColor: '#FAF6F0'
     }}>
-      <h1 style={{ 
+      <h1 style={{
         color: '#1C3B3A',
         fontFamily: "'Bricolage Grotesque', sans-serif",
         textAlign: 'center',
         marginBottom: '30px'
       }}>
-        Your Health Insights
+        Your Health Is Mine
       </h1>
-      
+
       {/* Patient Concern Section */}
-      <div style={{ 
+      <div style={{
         backgroundColor: 'white',
         padding: '25px',
         borderRadius: '10px',
         boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
         marginBottom: '30px'
       }}>
-        <h2 style={{ 
+        <h2 style={{
           color: '#1C3B3A',
           fontFamily: "'Bricolage Grotesque', sans-serif",
           marginBottom: '15px',
@@ -190,9 +225,9 @@ export default function Home() {
           }}
           placeholder="Describe your symptoms, concerns, questions, family history, doctor recommendations, or any additional context."
         />
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
           marginTop: '5px'
         }}>
@@ -241,8 +276,8 @@ export default function Home() {
         </div>
         {errors.patient_concern && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
       </div>
-      
-      <form onSubmit={handleSubmit(onSubmit)} style={{ 
+
+      <form onSubmit={handleSubmit(onSubmit)} style={{
         backgroundColor: 'white',
         padding: '25px',
         borderRadius: '10px',
@@ -254,11 +289,11 @@ export default function Home() {
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Gender
             </label>
-            <select 
+            <select
               {...register('Gender', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.Gender ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -269,17 +304,17 @@ export default function Home() {
             </select>
             {errors.Gender && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Age
             </label>
-            <input 
-              type="number" 
+            <input
+              type="number"
               {...register('Age', { required: true, min: 1, max: 120 })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.Age ? '1px solid #F2785C' : '1px solid #ddd',
                 fontFamily: "'IBM Plex Mono', monospace"
@@ -287,18 +322,18 @@ export default function Home() {
             />
             {errors.Age && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid age required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Height (cm)
             </label>
-            <input 
-              type="number" 
+            <input
+              type="number"
               step="1"
               {...register('Height', { required: true, min: 50, max: 250 })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.Height ? '1px solid #F2785C' : '1px solid #ddd',
                 fontFamily: "'IBM Plex Mono', monospace"
@@ -306,18 +341,18 @@ export default function Home() {
             />
             {errors.Height && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid height required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Weight (kg)
             </label>
-            <input 
-              type="number" 
+            <input
+              type="number"
               step="0.1"
               {...register('Weight', { required: true, min: 1, max: 300 })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.Weight ? '1px solid #F2785C' : '1px solid #ddd',
                 fontFamily: "'IBM Plex Mono', monospace"
@@ -325,16 +360,16 @@ export default function Home() {
             />
             {errors.Weight && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid weight required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Family History
             </label>
-            <select 
+            <select
               {...register('family_history_with_overweight', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.family_history_with_overweight ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -345,16 +380,16 @@ export default function Home() {
             </select>
             {errors.family_history_with_overweight && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Frequent High-Calorie Food (FAVC)
             </label>
-            <select 
+            <select
               {...register('FAVC', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.FAVC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -365,16 +400,16 @@ export default function Home() {
             </select>
             {errors.FAVC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Vegetable Consumption (FCVC)
             </label>
-            <select 
+            <select
               {...register('FCVC', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.FCVC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -386,16 +421,16 @@ export default function Home() {
             </select>
             {errors.FCVC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Number of Main Meals (NCP)
             </label>
-            <select 
+            <select
               {...register('NCP', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.NCP ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -408,16 +443,16 @@ export default function Home() {
             </select>
             {errors.NCP && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Snacking Between Meals (CAEC)
             </label>
-            <select 
+            <select
               {...register('CAEC', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.CAEC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -430,16 +465,16 @@ export default function Home() {
             </select>
             {errors.CAEC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Daily Water Intake (CH2O)
             </label>
-            <select 
+            <select
               {...register('CH2O', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.CH2O ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -451,16 +486,16 @@ export default function Home() {
             </select>
             {errors.CH2O && <span style={{ color: '#F2785C', fontSize: '14px' }}>Valid water intake required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Alcohol Consumption (CALC)
             </label>
-            <select 
+            <select
               {...register('CALC', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.CALC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -473,16 +508,16 @@ export default function Home() {
             </select>
             {errors.CALC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Calorie Monitoring (SCC)
             </label>
-            <select 
+            <select
               {...register('SCC', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.SCC ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -493,16 +528,16 @@ export default function Home() {
             </select>
             {errors.SCC && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Physical Activity (FAF)
             </label>
-            <select 
+            <select
               {...register('FAF', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.FAF ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -515,16 +550,16 @@ export default function Home() {
             </select>
             {errors.FAF && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Screen Time (TUE)
             </label>
-            <select 
+            <select
               {...register('TUE', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.TUE ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -537,16 +572,16 @@ export default function Home() {
             </select>
             {errors.TUE && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Transport Method (MTRANS)
             </label>
-            <select 
+            <select
               {...register('MTRANS', { required: true })}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: errors.MTRANS ? '1px solid #F2785C' : '1px solid #ddd'
               }}
@@ -560,7 +595,7 @@ export default function Home() {
             </select>
             {errors.MTRANS && <span style={{ color: '#F2785C', fontSize: '14px' }}>This field is required</span>}
           </div>
-          
+
           {/* Optional Blood Report Upload */}
           <div>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
@@ -571,9 +606,9 @@ export default function Home() {
               accept="image/jpeg,image/png"
               capture="environment"
               onChange={handleImageChange}
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
+              style={{
+                width: '100%',
+                padding: '10px',
                 borderRadius: '5px',
                 border: '1px solid #ddd'
               }}
@@ -585,11 +620,11 @@ export default function Home() {
             )}
           </div>
         </div>
-        
-        <button 
-          type="submit" 
+
+        <button
+          type="submit"
           disabled={loading}
-          style={{ 
+          style={{
             backgroundColor: '#E8A33D',
             color: 'white',
             border: 'none',
@@ -605,9 +640,9 @@ export default function Home() {
           {loading ? 'Analyzing...' : 'Get Risk Assessment'}
         </button>
       </form>
-      
+
       {error && (
-        <div style={{ 
+        <div style={{
           backgroundColor: '#F2785C',
           color: 'white',
           padding: '15px',
@@ -617,26 +652,26 @@ export default function Home() {
           {error}
         </div>
       )}
-      
+
       {result && (
-        <div style={{ 
+        <div style={{
           backgroundColor: 'white',
           padding: '25px',
           borderRadius: '10px',
           boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
           textAlign: 'center'
         }}>
-          <h2 style={{ 
+          <h2 style={{
             color: '#1C3B3A',
             fontFamily: "'Bricolage Grotesque', sans-serif",
             marginBottom: '20px'
           }}>
-            Your Health Insights
+            Your Health Is Mine
           </h2>
-          
+
           {/* Custom spectrum bar */}
           <div style={{ marginBottom: '30px' }}>
-            <div style={{ 
+            <div style={{
               display: 'flex',
               height: '20px',
               borderRadius: '10px',
@@ -645,9 +680,9 @@ export default function Home() {
               position: 'relative'
             }}>
               {healthLevels.map((level, index) => (
-                <div 
+                <div
                   key={index}
-                  style={{ 
+                  style={{
                     flex: 1,
                     backgroundColor: level.color,
                     height: '100%',
@@ -655,10 +690,10 @@ export default function Home() {
                   }}
                 />
               ))}
-              
+
               {/* Marker for the user's result */}
-              {result.prediction && getLevelIndex(result.prediction) !== -1 && (
-                <div 
+              {result?.prediction && getLevelIndex(result.prediction) !== -1 && (
+                <div
                   style={{
                     position: 'absolute',
                     top: '-15px',
@@ -687,16 +722,16 @@ export default function Home() {
                 </div>
               )}
             </div>
-            
+
             {/* Labels for the spectrum */}
-            <div style={{ 
+            <div style={{
               display: 'flex',
               justifyContent: 'space-between',
               fontSize: '12px',
               color: '#1C3B3A'
             }}>
               {healthLevels.map((level, index) => (
-                <div 
+                <div
                   key={index}
                   style={{
                     width: `${100 / healthLevels.length}%`,
@@ -711,42 +746,133 @@ export default function Home() {
               ))}
             </div>
           </div>
-          
-          <div style={{ 
+
+          <div style={{
             padding: '20px',
             borderRadius: '8px',
-            backgroundColor: result.prediction === 'Normal_Weight' ? '#6B9080' : 
-                           result.prediction === 'Insufficient_Weight' ? '#8FB9A8' : 
-                           result.prediction.includes('Overweight') ? '#E8A33D' : 
+            backgroundColor: result?.prediction === 'Normal_Weight' ? '#6B9080' :
+                           result?.prediction === 'Insufficient_Weight' ? '#8FB9A8' :
+                           result?.prediction?.includes('Overweight') ? '#E8A33D' :
                            '#F2785C',
             color: 'white',
             marginBottom: '20px'
           }}>
-            <h3 style={{ 
+            <h3 style={{
               margin: 0,
               fontFamily: "'Bricolage Grotesque', sans-serif"
             }}>
-              {result.prediction.replace(/_/g, ' ')}
+              {result?.prediction?.replace(/_/g, ' ') ?? 'Unknown'}
             </h3>
           </div>
-          
-          <p style={{ 
+
+          {/* Patient Concern Display */}
+          {result?.patient_concern && (
+            <div style={{
+              backgroundColor: '#f8f9fa',
+              padding: '15px',
+              borderRadius: '8px',
+              marginBottom: '20px',
+              textAlign: 'left'
+            }}>
+              <h4 style={{
+                margin: '0 0 8px 0',
+                color: '#1C3B3A',
+                fontFamily: "'Bricolage Grotesque', sans-serif",
+                fontSize: '16px'
+              }}>
+                Your Concern
+              </h4>
+              <p style={{
+                margin: 0,
+                fontSize: '14px',
+                color: '#444',
+                whiteSpace: 'pre-wrap'
+              }}>
+                {result.patient_concern}
+              </p>
+            </div>
+          )}
+
+          {/* Diet Recommendation */}
+          {result?.diet_recommendation && (
+            <div style={{
+              backgroundColor: '#f8f9fa',
+              padding: '15px',
+              borderRadius: '8px',
+              marginBottom: '20px',
+              textAlign: 'left'
+            }}>
+              <h4 style={{
+                margin: '0 0 8px 0',
+                color: '#1C3B3A',
+                fontFamily: "'Bricolage Grotesque', sans-serif",
+                fontSize: '16px'
+              }}>
+                Diet Recommendation
+              </h4>
+              <p style={{
+                margin: 0,
+                fontSize: '14px',
+                color: '#444'
+              }}>
+                {result.diet_recommendation}
+              </p>
+            </div>
+          )}
+
+          {/* Exercise Recommendations */}
+          {result?.exercises && result.exercises.length > 0 && (
+            <div style={{
+              backgroundColor: '#f8f9fa',
+              padding: '15px',
+              borderRadius: '8px',
+              marginBottom: '20px',
+              textAlign: 'left'
+            }}>
+              <h4 style={{
+                margin: '0 0 12px 0',
+                color: '#1C3B3A',
+                fontFamily: "'Bricolage Grotesque', sans-serif",
+                fontSize: '16px'
+              }}>
+                Recommended Exercises
+              </h4>
+              {result.exercises.map((exercise, idx) => (
+                <div key={idx} style={{ marginBottom: '8px' }}>
+                  <a
+                    href={exercise.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      color: '#E8A33D',
+                      fontSize: '14px',
+                      textDecoration: 'none'
+                    }}
+                  >
+                    {exercise.name}
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <p style={{
             fontSize: '14px',
             color: '#666',
             fontStyle: 'italic',
             maxWidth: '600px',
             margin: '0 auto'
           }}>
-            Note: This assessment is based on machine learning analysis of eating habits and physical condition. 
-            It is for informational purposes only and not a medical diagnosis. Please consult with a healthcare 
+            Note: This assessment is based on machine learning analysis of eating habits and physical condition.
+            It is for informational purposes only and not a medical diagnosis. Please consult with a healthcare
             professional for personalized advice.
           </p>
         </div>
       )}
-      
+
       {/* Display attached image with results if any */}
       {result && previewUrl && (
-        <div style={{ 
+        <div style={{
           marginTop: '20px',
           textAlign: 'center',
           backgroundColor: 'white',
@@ -758,7 +884,7 @@ export default function Home() {
           <img src={previewUrl} alt="Blood Report" style={{ maxWidth: '400px', height: 'auto', borderRadius: '5px' }} />
         </div>
       )}
-      
+
       {/* About Us Section */}
       <section id="about-us" className="about-us">
         <h2>About Us</h2>
