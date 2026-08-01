@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+import logging
+import os
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List
@@ -6,50 +8,87 @@ import joblib
 import pandas as pd
 from exercises import EXERCISE_LIBRARY
 
+# ---------------------------------------------------------------------------
+# Logging configuration
+# ---------------------------------------------------------------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger(__name__)
+
 app = FastAPI()
 
-# Allow the Next.js frontend (different port = different origin) to call this API
+# ---------------------------------------------------------------------------
+# CORS configuration
+# Allow localhost during development and a configurable origin list for
+# production via the CORS_ALLOWED_ORIGINS environment variable.
+# ---------------------------------------------------------------------------
+_cors_origins_raw = os.environ.get(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:3000,http://localhost:3001,http://localhost:3002,"
+    "http://localhost:3003,http://127.0.0.1:3000,http://127.0.0.1:3001",
+)
+_cors_origins = [o.strip() for o in _cors_origins_raw.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# ---------------------------------------------------------------------------
 # Load the trained model and the matching preprocessing objects from training
-import os
-model_dir = os.path.join(os.path.dirname(__file__))
+# ---------------------------------------------------------------------------
 try:
-    model = joblib.load(os.path.join(model_dir, 'model.pkl'))
-    scaler = joblib.load(os.path.join(model_dir, 'scaler.pkl'))
-    le_dict = joblib.load(os.path.join(model_dir, 'le_dict.pkl'))
-    y_le = joblib.load(os.path.join(model_dir, 'y_le.pkl'))
+    model = joblib.load('model.pkl')
+    scaler = joblib.load('scaler.pkl')
+    le_dict = joblib.load('le_dict.pkl')
+    y_le = joblib.load('y_le.pkl')
+    logger.info("Model and preprocessing objects loaded successfully.")
 except FileNotFoundError:
     model = None
     scaler = None
     le_dict = None
     y_le = None
-    print("Warning: model files not found. Using dummy model.")
+    logger.warning("Warning: model files not found. Using dummy model.")
+
+
+# ---------------------------------------------------------------------------
+# Pydantic models
+# ---------------------------------------------------------------------------
+class Exercise(BaseModel):
+    name: str
+    link: str
+
+
+class PredictionResponse(BaseModel):
+    prediction: str
+    diet_recommendation: str
+    exercises: List[Exercise]
+    patient_concern: str
+
 
 class ObesityPredictionRequest(BaseModel):
-    Gender: str
-    Age: int
-    Height: float
-    Weight: float
-    family_history_with_overweight: str
-    FAVC: str
-    FCVC: int
-    NCP: int
-    CAEC: str
-    CH2O: int
-    CALC: str
-    SCC: str
-    FAF: int
-    TUE: int
-    MTRANS: str
-    # New field for patient concern
-    patient_concern: str = ""
+    gender: str
+    age: float
+    weight: float
+    height: float
+    familyHistory: str
+    favc: str
+    fcvc: float
+    ncp: float
+    caec: str
+    ch2o: float
+    calc: str
+    scc: str
+    faf: float
+    tue: float
+    mtrans: str
+    patient_concern: str
+
 
 diet_recommendations = {
     "Insufficient_Weight": "Increase caloric intake with nutrient-dense foods. Include healthy fats like avocados, nuts, and olive oil. Eat frequent small meals and consider protein shakes.",
@@ -61,31 +100,41 @@ diet_recommendations = {
     "Obesity_Type_III": "Work with healthcare professionals to develop a comprehensive weight management plan. Focus on liquid calories from nutritious sources initially, then progress to solid foods."
 }
 
+
 @app.get("/")
 def read_root():
     return {"message": "Obesity Prediction API"}
 
-@app.post("/predict")
+
+@app.post("/predict", response_model=PredictionResponse)
 def predict_obesity(data: ObesityPredictionRequest):
-    # Note: No user input is written to any database, file, or log - predictions run in-memory per request only
+    # Note: No user input is written to any database, file, or log -
+    # predictions run in-memory per request only.
+    # (patient_concern is logged only as a truncated length summary, never the
+    # full text, to avoid writing sensitive user health information.)
+    logger.info(
+        "Received prediction request — patient_concern length: %d, "
+        "gender=%s, age=%s",
+        len(data.patient_concern), data.gender, data.age,
+    )
     try:
         input_data = {
-            'Gender': [data.Gender],
-            'Age': [data.Age],
-            'Height': [data.Height],
-            'Weight': [data.Weight],
-            'family_history_with_overweight': [data.family_history_with_overweight],
-            'FAVC': [data.FAVC],
-            'FCVC': [data.FCVC],
-            'NCP': [data.NCP],
-            'CAEC': [data.CAEC],
+            'Gender': [data.gender],
+            'Age': [data.age],
+            'Height': [data.height],
+            'Weight': [data.weight],
+            'family_history_with_overweight': [data.familyHistory],
+            'FAVC': [data.favc],
+            'FCVC': [data.fcvc],
+            'NCP': [data.ncp],
+            'CAEC': [data.caec],
             'SMOKE': ['no'],
-            'CH2O': [data.CH2O],
-            'SCC': [data.SCC],
-            'FAF': [data.FAF],
-            'TUE': [data.TUE],
-            'CALC': [data.CALC],
-            'MTRANS': [data.MTRANS]
+            'CH2O': [data.ch2o],
+            'SCC': [data.scc],
+            'FAF': [data.faf],
+            'TUE': [data.tue],
+            'CALC': [data.calc],
+            'MTRANS': [data.mtrans]
         }
 
         df = pd.DataFrame(input_data)
@@ -106,14 +155,14 @@ def predict_obesity(data: ObesityPredictionRequest):
         diet_recommendation = diet_recommendations.get(prediction, "Maintain a balanced diet with proper portion control.")
         exercises = EXERCISE_LIBRARY.get(prediction, [])
 
-        return {
-            "prediction": prediction,
-            "diet_recommendation": diet_recommendation,
-            "exercises": exercises,
-            "patient_concern": data.patient_concern
-        }
+        logger.info("Prediction result: %s", prediction)
+
+        return PredictionResponse(
+            prediction=prediction,
+            diet_recommendation=diet_recommendation,
+            exercises=exercises,
+            patient_concern=data.patient_concern,
+        )
     except Exception as e:
-        return {
-            "error": "Prediction failed",
-            "message": str(e)
-        }
+        logger.error("Prediction failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
